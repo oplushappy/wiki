@@ -50,8 +50,18 @@
                   v-icon(left) mdi-folder
                   span.caption(style='text-transform: none;') {{ folder.name }}
                 v-divider.mt-2
+              v-text-field.mt-2(
+                v-model='searchQuery'
+                prepend-inner-icon='mdi-magnify'
+                placeholder='Search assets...'
+                outlined
+                dense
+                clearable
+                hide-details
+                color='teal'
+              )
               v-data-table(
-                :items='assets'
+                :items='filteredAssets'
                 :headers='headers'
                 :page.sync='pagination'
                 :items-per-page='15'
@@ -118,7 +128,7 @@
                 v-pagination(v-model='pagination', :length='pageTotal', color='teal')
               .d-flex.mt-3
                 v-toolbar.radius-7(flat, :color='$vuetify.theme.dark ? `grey darken-2` : `grey lighten-4`', dense, height='44')
-                  .body-2(:class='$vuetify.theme.dark ? `grey--text text--lighten-1` : `grey--text text--darken-1`') {{$t('editor:assets.fileCount', { count: assets.length })}}
+                  .body-2(:class='$vuetify.theme.dark ? `grey--text text--lighten-1` : `grey--text text--darken-1`') {{$t('editor:assets.fileCount', { count: filteredAssets.length })}}
                 v-btn.ml-3.mr-0.my-0.radius-7(color='red darken-2', large, @click='cancel', dark)
                   v-icon(left) mdi-close
                   span {{$t('common:actions.cancel')}}
@@ -141,6 +151,7 @@
                 ref='pond'
                 :label-idle='$t(`editor:assets.uploadAssetsDropZone`)'
                 allow-multiple='true'
+                allow-paste='true'
                 :files='files'
                 max-files='10'
                 :server='filePondServerOpts'
@@ -261,6 +272,7 @@ export default {
       folders: [],
       files: [],
       assets: [],
+      searchQuery: '',
       pagination: 1,
       remoteImageUrl: '',
       imageAlignments: [
@@ -293,12 +305,17 @@ export default {
     folderTree: get('editor/media@folderTree'),
     currentFolderId: sync('editor/media@currentFolderId'),
     currentFileId: sync('editor/media@currentFileId'),
+    filteredAssets() {
+      if (!this.searchQuery) { return this.assets }
+      const q = this.searchQuery.toLowerCase()
+      return this.assets.filter(a => a.filename.toLowerCase().includes(q))
+    },
     pageTotal () {
       if (!this.assets) {
         return 0
       }
 
-      return Math.ceil(this.assets.length / 15)
+      return Math.ceil(this.filteredAssets.length / 15)
     },
     headers() {
       return _.compact([
@@ -415,6 +432,15 @@ export default {
       }, 5000)
 
       await this.$apollo.queries.assets.refetch()
+      try {
+        const serverResponse = JSON.parse(file.serverId)
+        const uploadedAsset = _.find(this.assets, a => a.filename === serverResponse.filename)
+        if (uploadedAsset) {
+          this.currentFileId = uploadedAsset.id
+        }
+      } catch (e) {
+        // serverId parse failed, skip auto-select
+      }
     },
     downFolder(folder) {
       this.$store.commit('editor/pushMediaFolderTree', folder)

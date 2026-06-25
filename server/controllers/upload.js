@@ -78,6 +78,23 @@ router.post('/u', (req, res, next) => {
   // Sanitize filename
   fileMeta.originalname = sanitize(fileMeta.originalname.toLowerCase().replace(/[\s,;#]+/g, '_'))
 
+  // Resolve filename collision by prepending timestamp
+  let filenameQuery = WIKI.models.assets.query().where('filename', fileMeta.originalname)
+  if (folderId) {
+    filenameQuery = filenameQuery.where('folderId', folderId)
+  } else {
+    filenameQuery = filenameQuery.whereNull('folderId')
+  }
+  const existingAsset = await filenameQuery.first()
+  if (existingAsset) {
+    const now = new Date()
+    const pad = n => String(n).padStart(2, '0')
+    const ts = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+    const ext = path.extname(fileMeta.originalname)
+    const base = path.basename(fileMeta.originalname, ext)
+    fileMeta.originalname = `${base}_${ts}${ext}`
+  }
+
   // Check if user can upload at path
   const assetPath = (folderId) ? hierarchy.map(h => h.slug).join('/') + `/${fileMeta.originalname}` : fileMeta.originalname
   if (!WIKI.auth.checkAccess(req.user, ['write:assets'], { path: assetPath })) {
@@ -95,7 +112,7 @@ router.post('/u', (req, res, next) => {
     assetPath,
     user: req.user
   })
-  res.send('ok')
+  res.json({ filename: fileMeta.originalname })
 })
 
 router.get('/u', async (req, res, next) => {
