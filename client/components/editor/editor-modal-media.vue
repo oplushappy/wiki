@@ -240,6 +240,8 @@ import createAssetFolderMutation from 'gql/editor/editor-media-mutation-folder-c
 import renameAssetMutation from 'gql/editor/editor-media-mutation-asset-rename.gql'
 import deleteAssetMutation from 'gql/editor/editor-media-mutation-asset-delete.gql'
 
+/* global siteLangs, siteConfig */
+
 const FilePond = vueFilePond()
 const localeSegmentRegex = /^[A-Z]{2}(-[A-Z]{2})?$/i
 const disallowedFolderChars = /[A-Z()=.!@#$%?&*+`~<>,;:\\/[\]¬{| ]/
@@ -309,7 +311,9 @@ export default {
       ])
     },
     isFolderNameValid() {
-      return this.newFolderName.length > 1 && !localeSegmentRegex.test(this.newFolderName) && !disallowedFolderChars.test(this.newFolderName)
+      const configuredLocales = siteLangs.length ? siteLangs.map(ns => ns.code) : [siteConfig.lang]
+      const isLocaleCode = localeSegmentRegex.test(this.newFolderName) && configuredLocales.includes(this.newFolderName)
+      return this.newFolderName.length > 1 && !isLocaleCode && !disallowedFolderChars.test(this.newFolderName)
     },
     currentAsset () {
       return _.find(this.assets, ['id', this.currentFileId]) || {}
