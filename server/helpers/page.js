@@ -46,7 +46,7 @@ module.exports = {
     if (pathParts[0].length === 1) {
       pathParts.shift()
     }
-    if (localeSegmentRegex.test(pathParts[0])) {
+    if (localeSegmentRegex.test(pathParts[0]) && (WIKI.config.lang.namespacing ? WIKI.config.lang.namespaces : [WIKI.config.lang.code]).includes(pathParts[0])) {
       pathObj.locale = pathParts[0]
       pathObj.explicitLocale = true
       pathParts.shift()
@@ -105,7 +105,7 @@ module.exports = {
     const firstSection = _.head(rawPath.split('/'))
     if (firstSection.length <= 1) {
       return true
-    } else if (localeSegmentRegex.test(firstSection)) {
+    } else if (localeSegmentRegex.test(firstSection) && (WIKI.config.lang.namespacing ? WIKI.config.lang.namespaces : [WIKI.config.lang.code]).includes(firstSection)) {
       return true
     } else if (
       _.some(WIKI.data.reservedPaths, p => {

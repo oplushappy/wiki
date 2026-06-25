@@ -189,10 +189,11 @@ export default {
       if (this.mustExist && !this.currentPage) {
         return false
       }
+      const configuredLocales = siteLangs.length ? siteLangs.map(ns => ns.code) : [siteConfig.lang]
       const firstSection = _.head(this.currentPath.split('/'))
       if (firstSection.length <= 1) {
         return false
-      } else if (localeSegmentRegex.test(firstSection)) {
+      } else if (localeSegmentRegex.test(firstSection) && configuredLocales.includes(firstSection)) {
         return false
       } else if (
         _.some(['login', 'logout', 'register', 'verify', 'favicons', 'fonts', 'img', 'js', 'svg'], p => {
