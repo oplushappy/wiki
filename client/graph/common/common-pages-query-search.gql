@@ -5,6 +5,7 @@ query ($query: String!) {
         id
         title
         description
+        highlight
         path
         locale
       }

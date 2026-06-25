@@ -161,6 +161,16 @@ module.exports = {
           from: 0,
           size: 50,
           _source: ['title', 'description', 'path', 'locale'],
+          highlight: {
+            fields: {
+              content: {
+                number_of_fragments: 3,
+                fragment_size: 150,
+                pre_tags: ['<mark>'],
+                post_tags: ['</mark>']
+              }
+            }
+          },
           suggest: {
             suggestions: {
               text: q,
@@ -180,7 +190,8 @@ module.exports = {
           locale: r._source.locale,
           path: r._source.path,
           title: r._source.title,
-          description: r._source.description
+          description: r._source.description,
+          highlight: _.get(r, 'highlight.content', []).join(' ... ') || null
         })),
         suggestions: _.reject(_.get(results, 'suggest.suggestions', []).map(s => _.get(s, 'options[0].text', false)), s => !s),
         totalHits: _.get(results, this.config.apiVersion === '8.x' ? 'hits.total.value' : 'body.hits.total.value', _.get(results, this.config.apiVersion === '8.x' ? 'hits.total' : 'body.hits.total', 0))
