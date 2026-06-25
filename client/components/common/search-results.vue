@@ -23,7 +23,8 @@
                 img(src='/_assets/svg/icon-selective-highlighting.svg')
               v-list-item-content
                 v-list-item-title(v-text='item.title')
-                v-list-item-subtitle.caption(v-text='item.description')
+                v-list-item-subtitle.caption.search-highlight(v-if='item.highlight', v-html='item.highlight')
+                v-list-item-subtitle.caption(v-else, v-text='item.description')
                 .caption.grey--text(v-text='item.path')
               v-list-item-action
                 v-chip(label, outlined) {{item.locale.toUpperCase()}}
@@ -222,6 +223,20 @@ export default {
 
   &-items {
     text-align: left;
+
+    .search-highlight {
+      white-space: normal !important;
+      overflow: visible !important;
+      -webkit-line-clamp: unset !important;
+      line-clamp: unset !important;
+
+      mark {
+        background-color: #FFC107;
+        color: inherit;
+        border-radius: 2px;
+        padding: 0 2px;
+      }
+    }
 
     .highlighted {
       background: #FFF linear-gradient(to bottom, #FFF, mc('orange', '100'));
