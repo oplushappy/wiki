@@ -100,17 +100,27 @@
           span {{$t('editor:markup.horizontalBar')}}
         template(v-if='$vuetify.breakpoint.mdAndUp')
           v-spacer
-          v-tooltip(bottom, color='primary', v-if='previewShown')
+          v-tooltip(bottom, color='primary', v-if='viewMode !== `editor`')
             template(v-slot:activator='{ on }')
               v-btn.animated.fadeIn.wait-p1s(icon, tile, v-on='on', @click='spellModeActive = !spellModeActive').mx-0
                 v-icon(:color='spellModeActive ? `amber` : `white`') mdi-spellcheck
             span {{$t('editor:markup.toggleSpellcheck')}}
           v-tooltip(bottom, color='primary')
             template(v-slot:activator='{ on }')
-              v-btn.animated.fadeIn.wait-p2s(icon, tile, v-on='on', @click='previewShown = !previewShown').mx-0
-                v-icon mdi-book-open-outline
-            span {{$t('editor:markup.togglePreviewPane')}}
-    .editor-markdown-main
+              v-btn.animated.fadeIn.wait-p2s(icon, tile, v-on='on', @click='viewMode = `editor`').mx-0
+                v-icon(:color='viewMode === `editor` ? `amber` : `white`') mdi-pencil
+            span 編輯模式
+          v-tooltip(bottom, color='primary')
+            template(v-slot:activator='{ on }')
+              v-btn.animated.fadeIn.wait-p3s(icon, tile, v-on='on', @click='viewMode = `split`').mx-0
+                v-icon(:color='viewMode === `split` ? `amber` : `white`') mdi-view-split-vertical
+            span 分割模式
+          v-tooltip(bottom, color='primary')
+            template(v-slot:activator='{ on }')
+              v-btn.animated.fadeIn.wait-p4s(icon, tile, v-on='on', @click='viewMode = `preview`').mx-0
+                v-icon(:color='viewMode === `preview` ? `amber` : `white`') mdi-eye-outline
+            span 預覽模式
+    .editor-markdown-main(:class='`editor-markdown-main--${viewMode}`')
       .editor-markdown-sidebar
         v-tooltip(right, color='teal')
           template(v-slot:activator='{ on }')
@@ -139,10 +149,10 @@
               v-btn.mt-3.animated.fadeInLeft.wait-p4s(icon, tile, v-on='on', dark, @click='toggleHelp').mx-0
                 v-icon(:color='helpShown ? `teal` : ``') mdi-help-circle
             span {{$t('editor:markup.markdownFormattingHelp')}}
-      .editor-markdown-editor
+      .editor-markdown-editor(v-show='viewMode !== `preview`')
         textarea(ref='cm')
       transition(name='editor-markdown-preview')
-        .editor-markdown-preview(v-if='previewShown')
+        .editor-markdown-preview(v-if='viewMode !== `editor`')
           .editor-markdown-preview-content.contents(ref='editorPreviewContainer')
             div(
               ref='editorPreview'
@@ -383,7 +393,7 @@ export default {
       fabInsertMenu: false,
       cm: null,
       cursorPos: { ch: 0, line: 1 },
-      previewShown: true,
+      viewMode: 'split',
       previewHTML: '',
       helpShown: false,
       spellModeActive: false,
@@ -403,8 +413,8 @@ export default {
     activeModal: sync('editor/activeModal')
   },
   watch: {
-    previewShown (newValue, oldValue) {
-      if (newValue && !oldValue) {
+    viewMode (newValue, oldValue) {
+      if (newValue !== 'editor' && oldValue === 'editor') {
         this.$nextTick(() => {
           this.renderMermaidDiagrams()
           Prism.highlightAllUnder(this.$refs.editorPreview)
@@ -458,10 +468,12 @@ export default {
         HTML_INTEGRATION_POINTS: { foreignobject: true }
       })
       this.$nextTick(() => {
-        tabsetHelper.format()
-        this.renderMermaidDiagrams()
-        Prism.highlightAllUnder(this.$refs.editorPreview)
-        Array.from(this.$refs.editorPreview.querySelectorAll('pre.line-numbers')).forEach(pre => pre.classList.add('prismjs'))
+        if (this.$refs.editorPreview) {
+          tabsetHelper.format()
+          this.renderMermaidDiagrams()
+          Prism.highlightAllUnder(this.$refs.editorPreview)
+          Array.from(this.$refs.editorPreview.querySelectorAll('pre.line-numbers')).forEach(pre => pre.classList.add('prismjs'))
+        }
         this.scrollSync(this.cm)
       })
     },
@@ -559,7 +571,7 @@ export default {
      * Update scroll sync
      */
     scrollSync: _.debounce(function (cm) {
-      if (!this.previewShown || cm.somethingSelected()) { return }
+      if (this.viewMode === 'editor' || cm.somethingSelected()) { return }
       let currentLine = cm.getCursor().line
       if (currentLine < 3) {
         this.Velocity(this.$refs.editorPreview, 'stop', true)
@@ -870,6 +882,9 @@ $editor-height-mobile: calc(100vh - 112px - 16px);
   &-main {
     display: flex;
     width: 100%;
+
+    &--editor .editor-markdown-editor { flex: 1 1 100%; }
+    &--preview .editor-markdown-preview { flex: 1 1 100%; }
   }
 
   &-editor {
